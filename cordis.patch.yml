@@ -1,0 +1,8 @@
+# dsh-our-free-model-check bundle patch.
+#
+# Mounts the host half of the plugin. It only adds a model-facing tool and a
+# slash command; it does not modify the Our Free Model plugin itself.
+- insert:
+    - id: our-free-model-check
+      name: 'dsh-our-free-model-check'
+      config: {}
