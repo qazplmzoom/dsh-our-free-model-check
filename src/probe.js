@@ -237,7 +237,6 @@ export async function probeOne(llm, model, { timeoutMs = DEFAULTS.timeoutMs, sig
     controller.abort(new Error('probe timed out'))
     resolveTimeout({ __timeout__: true })
   }, Math.max(1, timeoutMs))
-  timer.unref?.()
 
   const consume = (async () => {
     let chosenEffort
