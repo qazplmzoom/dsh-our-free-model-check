@@ -1,0 +1,47 @@
+{
+  "name": "dsh-our-free-model-check",
+  "version": "0.1.0",
+  "description": "检测 Our Free Model 插件当前公布的全部模型，逐个发送极小测试请求，列出当前时段可用的模型及不可用原因。",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "our-free-model",
+    "free-models",
+    "availability"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.0-rc.1"
+  },
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.2.0-rc.1"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qazplmzoom/dsh-our-free-model-check.git"
+  },
+  "homepage": "https://github.com/qazplmzoom/dsh-our-free-model-check#readme",
+  "bugs": {
+    "url": "https://github.com/qazplmzoom/dsh-our-free-model-check/issues"
+  },
+  "author": "qazplmzoom",
+  "license": "MIT"
+}
