@@ -124,22 +124,33 @@ test('formatReport renders sections and available models', async () => {
   assert.match(text, /检测说明/)
 })
 
-test('apply registers the tool and slash command', async () => {
+test('apply registers the tool, slash command and web API', async () => {
   const { apply } = await import('../index.js')
   const llm = fakeLlm({ 'ok-model': 'ok' })
   const tools = []
   const commands = []
+  const apiRoutes = []
   const ctx = {
     llm,
     effect(fn) { return fn() },
+    get() { return undefined },
     tools: { register(definition) { tools.push(definition); return () => {} } },
     inject(names, callback) {
-      assert.deepEqual(names, ['commands'])
-      const commandsCtx = {
-        effect(fn) { return fn() },
-        commands: { register(definition) { commands.push(definition); return () => {} } },
+      if (names.length === 1 && names[0] === 'commands') {
+        const commandsCtx = {
+          effect(fn) { return fn() },
+          commands: { register(definition) { commands.push(definition); return () => {} } },
+        }
+        return callback(commandsCtx)
       }
-      return callback(commandsCtx)
+      if (names.length === 1 && names[0] === 'webServer') {
+        const webServerCtx = {
+          effect(fn) { return fn() },
+          webServer: { register(route) { apiRoutes.push(route); return () => {} } },
+        }
+        return callback(webServerCtx)
+      }
+      assert.fail(`unexpected inject(${JSON.stringify(names)})`)
     },
   }
   apply(ctx)
@@ -157,4 +168,33 @@ test('apply registers the tool and slash command', async () => {
   const result = await commands[0].handler({ rawInput: 'timeout=5 concurrency=2' })
   assert.equal(result.kind, 'success')
   assert.match(result.text, /当前可用/)
+
+  // The free-model-check web API is mounted under /api/our-free-model-check
+  // and protected by the same request fence as the rest of the app.
+  assert.equal(apiRoutes.length, 1)
+  assert.equal(apiRoutes[0].kind, 'prefix')
+  assert.equal(apiRoutes[0].path, '/api/our-free-model-check')
+  assert.equal(typeof apiRoutes[0].handler, 'function')
+
+  const invoke = (method, url, host = '127.0.0.1:3000') => {
+    let status
+    let headers
+    let body
+    const req = { method, url, headers: { host } }
+    const res = {
+      writeHead(code, nextHeaders) { status = code; headers = nextHeaders; return this },
+      end(data) { body = data; return this },
+    }
+    apiRoutes[0].handler(req, res)
+    return { status, headers, body: body === undefined ? undefined : JSON.parse(body) }
+  }
+
+  const idle = invoke('GET', '/api/our-free-model-check/status')
+  assert.equal(idle.status, 200)
+  assert.equal(idle.body.status, 'idle')
+  assert.match(idle.headers['content-type'], /application\/json/)
+
+  const forbidden = invoke('GET', '/api/our-free-model-check/status', 'evil.example')
+  assert.equal(forbidden.status, 403)
+  assert.equal(forbidden.body.error, 'forbidden')
 })
